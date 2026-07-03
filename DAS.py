@@ -5,27 +5,27 @@ from scipy.signal import find_peaks
 
 plt.close('all')
 # ==========================================
-# 1. PARÂMETROS FÍSICOS E DE SIMULAÇÃO DO DAS
+# 1. DAS PHYSICAL AND SIMULATION PARAMETERS
 # ==========================================
-c = 3.0e8                # Velocidade da luz no vácuo (m/s)
-n = 1.468                # Índice de refração da fibra óptica de sílica
-pulse_width = 100e-9     # Largura do pulso óptico: 100 ns
-sampling_rate = 10e6     # Taxa de amostragem do receptor: 10 MS/s (dt = 0.1 us)
+c = 3.0e8                # Speed of light in vacuum (m/s)
+n = 1.468                # Refractive index of silica optical fiber
+pulse_width = 100e-9     # Optical pulse width: 100 ns
+sampling_rate = 10e6     # Receiver sampling rate: 10 MS/s (dt = 0.1 us)
 
-# Resolução espacial
+# Spatial resolution
 delta_z = (c * pulse_width) / (2 * n)
-print(f"Resolução espacial: {delta_z:.2f} metros")
+print(f"Spatial resolution: {delta_z:.2f} meters")
 
-fiber_length = 5000.0    # Enlace de 5 km
+fiber_length = 5000.0    # 5 km link
 num_bins = int(fiber_length / delta_z)
 z_axis = np.linspace(0, fiber_length, num_bins)
 
 num_pulses = 1000
-prt = 100e-6             # Período de repetição: PRP = 100 us (PRF = 10 kHz)
+prt = 100e-6             # Pulse Repetition Time: PRP = 100 us (PRF = 10 kHz)
 t_slow = np.arange(num_pulses) * prt
 
 # ==========================================
-# 2. MATRIZ DE FASE COM 3 PERTURBAÇÕES
+# 2. PHASE MATRIX WITH 3 DISTURBANCES
 # ==========================================
 phase_matrix = np.zeros((num_bins, num_pulses))
 
@@ -42,68 +42,68 @@ for p in range(num_pulses):
     phase_matrix[idx_s1:idx_e1, p] = 1 * np.sin(2 * np.pi * 30.0 * t_slow[p])
     phase_matrix[idx_s2:idx_e2, p] = 1 * np.sin(2 * np.pi * 100.0 * t_slow[p])
     
-    # IMPORTANTE: Adição explícita (soma) de duas senoides na mesma região
+    # IMPORTANT: Explicit addition (sum) of two sinusoids in the same region
     phase_matrix[idx_s3:idx_e3, p] = 1 * np.sin(2 * np.pi * 70.0 * t_slow[p])
     phase_matrix[idx_s3:idx_e3, p] += 1 * np.sin(2 * np.pi * 180.0 * t_slow[p])
 
 phase_matrix += np.random.normal(0, 0.05, phase_matrix.shape)
 
 # ==========================================
-# 3. INTERFACE GRÁFICA INTERATIVA
+# 3. INTERACTIVE GRAPHICAL INTERFACE
 # ==========================================
 fig, (ax_waterfall, ax_time, ax_fft) = plt.subplots(3, 1, figsize=(10, 11))
 
 trace_numbers = np.arange(num_pulses)
 cax = ax_waterfall.pcolormesh(z_axis / 1000.0, trace_numbers, phase_matrix.T, cmap='jet', shading='auto', vmin=-3, vmax=3)
-fig.colorbar(cax, ax=ax_waterfall, label='Fase (rad)')
+fig.colorbar(cax, ax=ax_waterfall, label='Phase (rad)')
 
-ax_waterfall.axvline(z_s1 / 1000.0, color='white', linestyle=':', label='Evento 1 (30 Hz)')
-ax_waterfall.axvline(z_s2 / 1000.0, color='white', linestyle='--', label='Evento 2 (100 Hz)')
-ax_waterfall.axvline(z_s3 / 1000.0, color='white', linestyle='-.', label='Evento 3 (70+180 Hz)')
+ax_waterfall.axvline(z_s1 / 1000.0, color='white', linestyle=':', label='Event 1 (30 Hz)')
+ax_waterfall.axvline(z_s2 / 1000.0, color='white', linestyle='--', label='Event 2 (100 Hz)')
+ax_waterfall.axvline(z_s3 / 1000.0, color='white', linestyle='-.', label='Event 3 (70+180 Hz)')
 
-ax_waterfall.set_title("1. Simulação DAS: Waterfall interativo (Clique no Evento 3, em 3.55 km)")
-ax_waterfall.set_xlabel("Distância na Fibra (km)")
-ax_waterfall.set_ylabel("Número do Trace (Pulso)")
+ax_waterfall.set_title("1. DAS Simulation: Interactive Waterfall (Click on Event 3, at 3.55 km)")
+ax_waterfall.set_xlabel("Fiber Distance (km)")
+ax_waterfall.set_ylabel("Trace Number (Pulse)")
 ax_waterfall.grid(True, alpha=0.3)
 ax_waterfall.legend(loc='upper right', fontsize=9)
 
-cursor_km = 3.55  # Posicionado no Evento 3
+cursor_km = 3.55  # Positioned at Event 3
 cursor_line = ax_waterfall.axvline(cursor_km, color='white', linewidth=2, label=f'Cursor: {cursor_km:.2f} km')
 ax_waterfall.legend(loc='upper right')
 
-# Inicialização do Painel 2 (Sinal no Tempo)
+# Initialization of Panel 2 (Time Signal)
 initial_bin = np.searchsorted(z_axis / 1000.0, cursor_km)
 sinal_tempo = phase_matrix[initial_bin, :]
 
 line_time, = ax_time.plot(t_slow, sinal_tempo, color='black')
-ax_time.set_title(f"2. Sinal Acústico no Tempo - Posição: {cursor_km:.2f} km")
-ax_time.set_xlabel("Tempo (s)")
-ax_time.set_ylabel("Amplitude (u.a.)")
+ax_time.set_title(f"2. Acoustic Signal in Time - Position: {cursor_km:.2f} km")
+ax_time.set_xlabel("Time (s)")
+ax_time.set_ylabel("Amplitude (a.u.)")
 ax_time.grid(True)
 
-# Inicialização do Painel 3 (FFT)
+# Initialization of Panel 3 (FFT)
 N = len(sinal_tempo)
 fft_vals = np.fft.fft(sinal_tempo)
 fft_mag = (2.0 / N) * np.abs(fft_vals[0:N//2])
 f_axis = np.fft.fftfreq(N, d=prt)[0:N//2]
 
-line_fft, = ax_fft.plot(f_axis, fft_mag, color='crimson', label='Espectro FFT')
+line_fft, = ax_fft.plot(f_axis, fft_mag, color='crimson', label='FFT Spectrum')
 
-# Detecção de múltiplos picos (ajustado para ser menos restritivo)
+# Multiple peak detection (adjusted to be less restrictive)
 limiar_ruido = 0.15 * np.max(fft_mag)
 picos_indices, _ = find_peaks(fft_mag[:N//4], height=limiar_ruido, distance=5, prominence=0.05)
 f_picos = f_axis[picos_indices]
 mag_picos = fft_mag[picos_indices]
 
-peaks_scatter = ax_fft.scatter(f_picos, mag_picos, color='blue', zorder=5, label='Picos Detectados')
+peaks_scatter = ax_fft.scatter(f_picos, mag_picos, color='blue', zorder=5, label='Detected Peaks')
 
-texto_picos = "Frequências Detectadas: " + ", ".join([f"{f:.1f} Hz" for f in f_picos])
-ax_fft.set_title(f"3. Análise em Frequência (FFT) | {texto_picos}")
-ax_fft.set_xlabel("Frequência (Hz)")
-ax_fft.set_ylabel("Magnitude (u.a.)")
+texto_picos = "Detected Frequencies: " + ", ".join([f"{f:.1f} Hz" for f in f_picos])
+ax_fft.set_title(f"3. Frequency Analysis (FFT) | {texto_picos}")
+ax_fft.set_xlabel("Frequency (Hz)")
+ax_fft.set_ylabel("Magnitude (a.u.)")
 ax_fft.set_xlim(0, 300)
 
-# Eixo Y adaptável inicial
+# Initial adaptive Y-axis
 max_y = np.max(fft_mag[:N//4])
 ax_fft.set_ylim(0, max_y * 1.1 if max_y > 0 else 1.0)
 
@@ -124,7 +124,7 @@ def on_click(event):
             
             new_sinal_tempo = phase_matrix[bin_idx, :]
             line_time.set_ydata(new_sinal_tempo)
-            ax_time.set_title(f"2. Sinal Acústico no Tempo - Posição: {click_km:.2f} km")
+            ax_time.set_title(f"2. Acoustic Signal in Time - Position: {click_km:.2f} km")
             
             new_fft_vals = np.fft.fft(new_sinal_tempo)
             new_fft_mag = (2.0 / N) * np.abs(new_fft_vals[0:N//2])
@@ -137,10 +137,10 @@ def on_click(event):
             
             peaks_scatter.set_offsets(np.column_stack((n_f_picos, n_mag_picos)))
             
-            n_texto = "Frequências Detectadas: " + ", ".join([f"{f:.1f} Hz" for f in n_f_picos]) if len(n_f_picos) > 0 else "Ruído de fundo"
-            ax_fft.set_title(f"3. Análise em Frequência (FFT) | {n_texto}")
+            n_texto = "Detected Frequencies: " + ", ".join([f"{f:.1f} Hz" for f in n_f_picos]) if len(n_f_picos) > 0 else "Background noise"
+            ax_fft.set_title(f"3. Frequency Analysis (FFT) | {n_texto}")
             
-            # Ajuste dinâmico do eixo Y para conter o pico com folga
+            # Dynamic Y-axis adjustment to include the peak with margin
             new_max_y = np.max(new_fft_mag[:N//4])
             ax_fft.set_ylim(0, new_max_y * 1.1 if new_max_y > 0 else 1.0)
             
